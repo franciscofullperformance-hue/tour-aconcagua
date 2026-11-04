@@ -224,6 +224,37 @@
       <h2 class="sec">Próximos partidos</h2>${agenda}`;
   }
 
+  /* ---------- jugadores ---------- */
+  const PLAYERS = (() => {
+    const m = new Map();
+    ALL.forEach(B => B.cat.draw.forEach(s => {
+      const p = parseP(s); if (!p.name) return;
+      if (!m.has(p.name)) m.set(p.name, { name: p.name, club: p.club, cats: [] });
+      m.get(p.name).cats.push(B.cat.corto);
+    }));
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  })();
+
+  function playerPage(name) {
+    const info = PLAYERS.find(p => p.name === name);
+    if (!info) return '<p class="empty">Jugador no encontrado.</p>';
+    const blocks = ALL.map(B => {
+      if (!B.cat.draw.some(s => parseP(s).name === name)) return '';
+      const ms = B.rounds.flat().filter(x => !x.bye && (x.a.name === name || x.b.name === name));
+      const lost = ms.some(x => x.w && (x.w === 1 ? x.b : x.a).name === name);
+      const champ = B.champ.name === name;
+      const status = champ ? ['Campeón', 'champ'] : lost ? ['Eliminado', 'out'] : ['En carrera', 'in'];
+      const byeR = B.rounds.flat().filter(x => x.bye && x.adv && x.adv.name === name).map(x => x.round);
+      return `<section class="pcat">
+        <div class="pch"><h3>${esc(B.cat.nombre)}</h3><span class="st ${status[1]}">${status[0]}</span><button class="lnk" data-go="${B.cat.id}">Ver cuadro →</button></div>
+        <div class="grid">${ms.map(x => `<div><div class="rl">${x.round}</div>${card(x, true)}</div>`).join('')}</div>
+        ${byeR.length ? `<p class="byes">Pase libre en ${byeR.join(', ').toLowerCase()}.</p>` : ''}
+      </section>`;
+    }).join('');
+    return `<div class="phead"><button class="lnk" data-tab="resumen">← Resumen</button>
+      <h2>${esc(info.name)}</h2><p>${info.club ? `<span class="club ${info.club === 'CTSF' ? 'home' : ''}">${esc(info.club)}</span> · ` : ''}${info.cats.length > 1 ? 'Categorías' : 'Categoría'}: ${info.cats.join(', ')}</p></div>${blocks}`;
+  }
+
   /* ---------- render ---------- */
   const $ = s => document.querySelector(s);
   function tabs() {
@@ -233,18 +264,55 @@
   function render() {
     tabs();
     const B = ALL.find(b => b.cat.id === S.tab);
-    $('#main').innerHTML = B ? catPage(B) : resumen();
+    $('#main').innerHTML = S.tab === 'jugador' ? playerPage(S.player) : B ? catPage(B) : resumen();
     const on = document.querySelector('.tab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   function go(id) { S.tab = id; history.replaceState(null, '', '#' + id); render(); window.scrollTo(0, 0); }
 
+  /* ---------- desplegable de jugadores ---------- */
+  const qi = $('#q'), dd = $('#dd'), qx = $('#qx');
+  let ddIdx = -1;
+  function ddItems() {
+    const q = norm(qi.value.trim());
+    return PLAYERS.filter(p => !q || norm(p.name).includes(q));
+  }
+  function ddOpen() {
+    const list = ddItems();
+    ddIdx = Math.min(ddIdx, list.length - 1);
+    dd.innerHTML = `<div class="ddh">${list.length} jugador${list.length === 1 ? '' : 'es'}</div>` + (list.length
+      ? list.map((p, i) => `<button type="button" role="option" class="ddi ${i === ddIdx ? 'on' : ''}" data-player="${esc(p.name)}"><span>${esc(p.name)}</span><small>${p.club ? esc(p.club) + ' · ' : ''}${esc(p.cats.join(', '))}</small></button>`).join('')
+      : '<div class="dde">Sin coincidencias</div>');
+    dd.hidden = false; qi.setAttribute('aria-expanded', 'true');
+    const on = dd.querySelector('.ddi.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  }
+  function ddClose() { dd.hidden = true; qi.setAttribute('aria-expanded', 'false'); ddIdx = -1; }
+  function pick(name) {
+    qi.value = name; qx.hidden = false; S.q = norm(name); S.player = name; ddClose(); qi.blur();
+    S.tab = 'jugador'; history.replaceState(null, '', '#jugador'); render(); window.scrollTo(0, 0);
+  }
+  qi.addEventListener('focus', () => { qi.select(); ddOpen(); });
+  qi.addEventListener('input', () => { ddIdx = -1; qx.hidden = !qi.value; S.q = norm(qi.value.trim()); ddOpen(); if (S.tab !== 'jugador') render(); });
+  qi.addEventListener('keydown', e => {
+    const list = ddItems();
+    if (e.key === 'ArrowDown') { e.preventDefault(); ddIdx = Math.min(ddIdx + 1, list.length - 1); ddOpen(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); ddIdx = Math.max(ddIdx - 1, 0); ddOpen(); }
+    else if (e.key === 'Enter') { const p = list[ddIdx >= 0 ? ddIdx : 0]; if (p) pick(p.name); }
+    else if (e.key === 'Escape') { ddClose(); qi.blur(); }
+  });
+  qx.addEventListener('click', () => {
+    qi.value = ''; qx.hidden = true; S.q = ''; S.player = null; ddClose();
+    if (S.tab === 'jugador') S.tab = 'resumen';
+    render();
+  });
+  document.addEventListener('mousedown', e => { if (!e.target.closest('.searchwrap')) ddClose(); });
+
   document.addEventListener('click', e => {
+    const pl = e.target.closest('[data-player]'); if (pl) return pick(pl.dataset.player);
     const t = e.target.closest('[data-tab]'); if (t) return go(t.dataset.tab);
     const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
     const v = e.target.closest('[data-view]'); if (v) { S.view[S.tab] = v.dataset.view; return render(); }
     const r = e.target.closest('[data-round]'); if (r) { S.round[S.tab] = +r.dataset.round; return render(); }
   });
-  $('#q').addEventListener('input', e => { S.q = norm(e.target.value.trim()); render(); });
 
   const h = location.hash.slice(1);
   if (h && (h === 'resumen' || ALL.some(B => B.cat.id === h))) S.tab = h;

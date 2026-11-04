@@ -157,3 +157,36 @@ em.late{background:var(--warn-bg);color:var(--warn)}
 .lg{width:12px;height:12px;border-radius:3px;display:inline-block}
 .lg.win{background:var(--green)}.lg.sched{background:var(--clay-bg);border:1px solid var(--clay)}.lg.today{background:var(--clay)}
 .foot{color:var(--mute);font-size:12px;padding-top:10px;padding-bottom:30px}
+
+/* buscador con lista de jugadores */
+.searchwrap{position:relative;flex:none}
+.qx{border:0;background:transparent;color:#a9c3e0;font-size:18px;line-height:1;padding:0 0 0 4px}
+.qx[hidden]{display:none}
+.dd{position:absolute;right:0;top:calc(100% + 6px);width:340px;max-height:min(60vh,460px);overflow-y:auto;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 12px 32px rgba(10,25,45,.28);padding:4px;z-index:20;overscroll-behavior:contain}
+.dd[hidden]{display:none}
+.ddh{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:700;padding:8px 10px 4px}
+.ddi{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:8px}
+.ddi span{font-size:14px;font-weight:600}
+.ddi small{font-size:12px;color:var(--mute)}
+.ddi:hover,.ddi.on{background:var(--sky)}
+.dde{padding:12px 10px;color:var(--mute);font-size:14px}
+@media (max-width:720px){
+  .searchwrap{width:100%}
+  .dd{left:0;right:0;width:auto}
+}
+
+/* ficha de jugador */
+.phead{margin-bottom:18px}
+.phead h2{margin:8px 0 4px;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.phead p{margin:0;color:var(--mute);font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lnk{border:0;background:transparent;color:var(--blue);font-weight:600;font-size:13px;padding:0}
+.pcat{background:var(--card);border:1px solid #dfe5ee;border-radius:12px;padding:14px;margin-bottom:14px}
+.pch{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pch h3{margin:0;font-size:17px}
+.pch .lnk{margin-left:auto}
+.st{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.st.in{background:var(--green-bg);color:var(--green)}
+.st.out{background:var(--soft);color:var(--mute)}
+.st.champ{background:#f6d36b;color:#3d2a00}
+.rl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:700;margin-bottom:5px}
+.pcat .byes{margin:12px 0 0}

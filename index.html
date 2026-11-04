@@ -24,7 +24,10 @@
   </div>
   <div class="wrap tabbar">
     <nav class="tabs" id="tabs" aria-label="Categorías"></nav>
-    <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg><input id="q" type="search" placeholder="Busca un jugador" autocomplete="off"></label>
+    <div class="searchwrap">
+      <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg><input id="q" type="text" placeholder="Busca un jugador" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="dd"><button type="button" id="qx" class="qx" aria-label="Limpiar" hidden>×</button></label>
+      <div id="dd" class="dd" role="listbox" hidden></div>
+    </div>
   </div>
 </header>
 <main class="wrap" id="main"></main>
