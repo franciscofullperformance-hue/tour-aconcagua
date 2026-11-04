@@ -260,6 +260,9 @@
   function tabs() {
     const t = [{ id: 'resumen', label: 'Resumen' }].concat(ALL.map(B => ({ id: B.cat.id, label: B.cat.corto })));
     $('#tabs').innerHTML = t.map(x => `<button class="tab ${S.tab === x.id ? 'on' : ''}" data-tab="${x.id}">${esc(x.label)}</button>`).join('');
+    const opts = [{ id: 'resumen', label: 'Resumen' }].concat(ALL.map(B => ({ id: B.cat.id, label: B.cat.nombre })));
+    $('#tabsel').innerHTML = (S.tab === 'jugador' ? `<option value="jugador" selected>Ficha de jugador</option>` : '') +
+      opts.map(x => `<option value="${x.id}" ${S.tab === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
   }
   function render() {
     tabs();
@@ -304,6 +307,7 @@
     if (S.tab === 'jugador') S.tab = 'resumen';
     render();
   });
+  $('#tabsel').addEventListener('change', e => { if (e.target.value !== 'jugador') go(e.target.value); });
   document.addEventListener('mousedown', e => { if (!e.target.closest('.searchwrap')) ddClose(); });
 
   document.addEventListener('click', e => {
