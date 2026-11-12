@@ -20,7 +20,10 @@
     const m = s.match(/^(.*?)\s*\(([^)]+)\)$/);
     return m ? { name: m[1], club: m[2] } : { name: s, club: '' };
   }
+  const members = p => (p && p.name) ? p.name.split(' / ') : [];
+  const has = (p, name) => members(p).includes(name);
   function shortName(n) {
+    if (n.includes(' / ')) return n.split(' / ').map(m => m.split(' ').slice(1).join(' ') || m).join('-');
     const p = n.split(' ');
     return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n;
   }
@@ -43,7 +46,7 @@
       rounds.push(ms);
       slots = ms.map(x => {
         if (x.adv) return x.adv;
-        const h = (x.a.name && x.b.name) ? 'Gan. ' + shortName(x.a.name) + ' / ' + shortName(x.b.name) : 'Por definir';
+        const h = (x.a.name && x.b.name) ? 'Gan. ' + shortName(x.a.name) + (x.a.name.includes(' / ') ? ' o ' : ' / ') + shortName(x.b.name) : 'Por definir';
         return { tbd: true, hint: h };
       });
     }
@@ -164,7 +167,7 @@
     const curName = B.cur >= 0 ? B.names[B.cur] : 'Finalizado';
     const head = `<div class="cathead">
       <div><h2>${esc(B.cat.nombre)}</h2>
-        <p>${B.cat.inscritos} inscritos · cuadro de ${B.cat.draw.length}</p></div>
+        <p>${B.cat.inscritos} ${B.cat.unidad || 'inscritos'} · cuadro de ${B.cat.draw.length}</p></div>
       <div class="prog"><div class="pl"><span>Ronda en juego: <b>${curName}</b></span><span>${B.played} de ${B.total} partidos</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div></div>
       <div class="seg"><button data-view="llave" class="${v === 'llave' ? 'on' : ''}">Llave</button><button data-view="lista" class="${v === 'lista' ? 'on' : ''}">Por ronda</button></div>
@@ -189,7 +192,7 @@
       const nextList = B.rounds.flat().filter(x => !x.bye && !x.w && x.fecha && x.fecha !== 'semana').map(x => x.fecha).sort();
       const next = nextList[0];
       return `<button class="ov" data-go="${B.cat.id}">
-        <div class="ovt"><b>${esc(B.cat.nombre)}</b><span>${B.cat.inscritos} jug.</span></div>
+        <div class="ovt"><b>${esc(B.cat.nombre)}</b><span>${B.cat.inscritos} ${B.cat.unidad ? 'parejas' : 'jug.'}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div>
         <div class="ovs"><span>${B.cur >= 0 ? B.names[B.cur] : 'Finalizado'}</span><span>${B.played}/${B.total}</span></div>
         ${B.champ.name ? `<div class="ovn win">🏆 ${esc(B.champ.name)}</div>` : next ? `<div class="ovn">Próximo: ${fmtFecha(next)}</div>` : ''}
@@ -229,8 +232,12 @@
     const m = new Map();
     ALL.forEach(B => B.cat.draw.forEach(s => {
       const p = parseP(s); if (!p.name) return;
-      if (!m.has(p.name)) m.set(p.name, { name: p.name, club: p.club, cats: [] });
-      m.get(p.name).cats.push(B.cat.corto);
+      members(p).forEach(n => {
+        if (!m.has(n)) m.set(n, { name: n, club: p.club, cats: [] });
+        const e = m.get(n);
+        if (!e.club && p.club) e.club = p.club;
+        if (!e.cats.includes(B.cat.corto)) e.cats.push(B.cat.corto);
+      });
     }));
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   })();
@@ -239,12 +246,12 @@
     const info = PLAYERS.find(p => p.name === name);
     if (!info) return '<p class="empty">Jugador no encontrado.</p>';
     const blocks = ALL.map(B => {
-      if (!B.cat.draw.some(s => parseP(s).name === name)) return '';
-      const ms = B.rounds.flat().filter(x => !x.bye && (x.a.name === name || x.b.name === name));
-      const lost = ms.some(x => x.w && (x.w === 1 ? x.b : x.a).name === name);
-      const champ = B.champ.name === name;
+      if (!B.cat.draw.some(s => has(parseP(s), name))) return '';
+      const ms = B.rounds.flat().filter(x => !x.bye && (has(x.a, name) || has(x.b, name)));
+      const lost = ms.some(x => x.w && has(x.w === 1 ? x.b : x.a, name));
+      const champ = has(B.champ, name);
       const status = champ ? ['Campeón', 'champ'] : lost ? ['Eliminado', 'out'] : ['En carrera', 'in'];
-      const byeR = B.rounds.flat().filter(x => x.bye && x.adv && x.adv.name === name).map(x => x.round);
+      const byeR = B.rounds.flat().filter(x => x.bye && x.adv && has(x.adv, name)).map(x => x.round);
       return `<section class="pcat">
         <div class="pch"><h3>${esc(B.cat.nombre)}</h3><span class="st ${status[1]}">${status[0]}</span><button class="lnk" data-go="${B.cat.id}">Ver cuadro →</button></div>
         <div class="grid">${ms.map(x => `<div><div class="rl">${x.round}</div>${card(x, true)}</div>`).join('')}</div>
@@ -261,7 +268,7 @@
     const t = [{ id: 'resumen', label: 'Resumen' }].concat(ALL.map(B => ({ id: B.cat.id, label: B.cat.corto })));
     $('#tabs').innerHTML = t.map(x => `<button class="tab ${S.tab === x.id ? 'on' : ''}" data-tab="${x.id}">${esc(x.label)}</button>`).join('');
     const opts = [{ id: 'resumen', label: 'Resumen' }].concat(ALL.map(B => ({ id: B.cat.id, label: B.cat.nombre })));
-    $('#tabsel').innerHTML = (S.tab === 'jugador' ? `<option value="jugador" selected>Ficha de jugador</option>` : '') +
+    $('#tabsel').innerHTML = (S.tab === 'jugador' ? `<option value="jugador" selected>Jugador</option>` : '') +
       opts.map(x => `<option value="${x.id}" ${S.tab === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
   }
   function render() {
