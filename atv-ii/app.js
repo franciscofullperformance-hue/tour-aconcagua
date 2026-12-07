@@ -18,6 +18,7 @@
   /* ---------- modelo ---------- */
   function parseP(s) {
     if (!s || s === 'BYE') return { bye: true };
+    if (/^lucky loser/i.test(s)) return { tbd: true, hint: s.replace(/^lucky loser/i, 'Lucky loser') };
     const m = s.match(/^(.*?)\s*\(([^)]+)\)$/);
     return m ? { name: m[1], club: m[2] } : { name: s, club: '' };
   }
@@ -208,7 +209,8 @@
     const keys = Object.keys(groups).sort();
     const order = ALL.map(B => B.cat.id);
     const agenda = keys.map(k => {
-      const list = groups[k].sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '') || order.indexOf(a.cat.id) - order.indexOf(b.cat.id));
+      const cn = x => { const m = (x.cancha || '').match(/(\d+)\D+(\d+)/); return m ? +m[1] * 100 + +m[2] : 9999; };
+      const list = groups[k].sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '') || cn(a) - cn(b) || order.indexOf(a.cat.id) - order.indexOf(b.cat.id));
       const title = k === 'zz' ? 'Fecha por confirmar (durante la semana)' : fmtFecha(k + ' 00:00', true) + ' ' + Number(k.slice(8)) + '';
       const dayTitle = k === 'zz' ? title : (() => { const [Y, M, D] = k.split('-').map(Number); const dt = new Date(Y, M - 1, D); return DIAS_L[dt.getDay()] + ' ' + D + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][M - 1]; })();
       const badge = k === TODAY ? '<em class="today">Hoy</em>' : (k !== 'zz' && k < TODAY ? '<em class="late">Falta resultado</em>' : '');
