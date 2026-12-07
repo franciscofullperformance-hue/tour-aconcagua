@@ -145,7 +145,7 @@
 
   function listView(B) {
     let sel = S.round[B.cat.id];
-    if (sel == null) sel = B.cur >= 0 ? Math.max(B.cur, B.start) : B.R - 1;
+    if (sel == null) sel = B.cur >= 0 ? B.cur : B.R - 1;
     const chips = B.rounds.map((rs, r) => {
       const real = rs.filter(x => !x.bye);
       if (!real.length) return '';
